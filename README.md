@@ -1,0 +1,1 @@
+# thai-checkers-ai
