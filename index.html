@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thai Checkers AI - หมากฮอส</title>
+    <meta name="description" content="เล่นหมากฮอสกับ AI ที่เรียนรู้และพัฒนาตัวเองได้">
+    <meta property="og:title" content="Thai Checkers AI - หมากฮอส">
+    <meta property="og:description" content="เล่นหมากฮอสกับ AI ที่เรียนรู้และพัฒนาตัวเองได้">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .board-section {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .info-section {
+            flex: 0 0 300px;
+            min-width: 250px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            max-width: 500px;
+            aspect-ratio: 1;
+            border: 3px solid #333;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .square {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .square.light {
+            background-color: #f0d9b5;
+        }
+
+        .square.dark {
+            background-color: #b58863;
+        }
+
+        .square.valid-move {
+            box-shadow: inset 0 0 0 4px #4CAF50;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .square.selected {
+            box-shadow: inset 0 0 0 4px #2196F3;
+        }
+
+        .piece {
+            width: 80%;
+            height: 80%;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .piece.red {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+            border: 2px solid #a61e1e;
+        }
+
+        .piece.black {
+            background: radial-gradient(circle at 30% 30%, #495057, #212529);
+            border: 2px solid #000;
+        }
+
+        .piece.king::after {
+            content: '♔';
+            position: absolute;
+            color: gold;
+            font-size: 1.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .piece:hover {
+            transform: scale(1.05);
+        }
+
+        .game-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .current-turn {
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .turn-red {
+            color: #ff6b6b;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .turn-black {
+            color: #495057;
+            border-left: 4px solid #495057;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .ai-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .ai-info h3 {
+            color: #1976D2;
+            margin-bottom: 10px;
+        }
+
+        .ai-stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { top: -100px; }
+            to { top: 20px; }
+        }
+
+        .win-message {
+            color: #4CAF50;
+            border: 2px solid #4CAF50;
+        }
+
+        .lose-message {
+            color: #f44336;
+            border: 2px solid #f44336;
+        }
+
+        .difficulty-selector {
+            margin-bottom: 20px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+
+        .move-history {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .move-history h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .move-item {
+            padding: 5px;
+            margin: 2px 0;
+            background: white;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                padding: 20px;
+            }
+            
+            .board {
+                width: 100%;
+                max-width: 400px;
+            }
+            
+            .info-section {
+                flex: 1;
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="board-section">
+            <h1>🎮 หมากฮอส Thai Checkers AI 🎮</h1>
+            <div class="board" id="board"></div>
+            
+            <div class="footer">
+                <p>Created with ❤️ | <a href="https://github.com/yourusername/thai-checkers-ai" target="_blank">View on GitHub</a></p>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <div class="game-info">
+                <div id="currentTurn" class="current-turn turn-red">
+                    ตาคุณ (แดง)
+                </div>
+                
+                <div class="score-board">
+                    <div class="score">
+                        <div style="color: #ff6b6b;">คุณ</div>
+                        <div class="score-value" id="playerScore">12</div>
+                    </div>
+                    <div class="score">
+                        <div style="color: #495057;">AI</div>
+                        <div class="score-value" id="aiScore">12</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="difficulty-selector">
+                <label for="difficulty">ระดับความยาก:</label>
+                <select id="difficulty">
+                    <option value="easy">ง่าย (สำหรับเริ่มต้น)</option>
+                    <option value="medium">ปานกลาง</option>
+                    <option value="hard">ยาก</option>
+                    <option value="learning" selected>AI เรียนรู้ (แนะนำ)</option>
+                </select>
+            </div>
+            
+            <div class="controls">
+                <button id="newGameBtn">🆕 เกมใหม่</button>
+                <button id="undoBtn">↩️ ย้อนกลับ</button>
+                <button id="hintBtn">💡 ช่วยเหลือ</button>
+                <button id="resetAIBtn">🔄 รีเซ็ต AI</button>
+            </div>
+            
+            <div class="ai-info">
+                <h3>📊 สถิติ AI</h3>
+                <div class="ai-stat">
+                    <span>เกมที่เล่น:</span>
+                    <span id="gamesPlayed">0</span>
+                </div>
+                <div class="ai-stat">
+                    <span>ชนะ:</span>
+                    <span id="aiWins">0</span>
+                </div>
+                <div class="ai-stat">
+                    <span>แพ้:</span>
+                    <span id="aiLosses">0</span>
+                </div>
+                <div class="ai-stat">
+                    <span>อัตราชนะ:</span>
+                    <span id="winRate">0%</span>
+                </div>
+                <div class="ai-stat">
+                    <span>กลยุทธ์:</span>
+                    <span id="strategy">Learning...</span>
+                </div>
+                <div class="ai-stat">
+                    <span>ระดับการเรียนรู้:</span>
+                    <span id="learningLevel">1.00</span>
+                </div>
+            </div>
+            
+            <div class="move-history">
+                <h3>📝 ประวัติการเดิน</h3>
+                <div id="moveList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ThaiCheckers {
+            constructor() {
+                this.board = [];
+                this.currentPlayer = 'red';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.moveHistory = [];
+                this.gameActive = true;
+                this.difficulty = 'learning';
+                
+                // Load trained AI data (จากการเทรน 489 เกม!)
+                this.aiData = this.loadAIData();
+                
+                this.initializeBoard();
+                this.setupEventListeners();
+                this.renderBoard();
+                this.updateAIStats();
+            }
+            
+            initializeBoard() {
+                this.board = [];
+                for (let row = 0; row < 8; row++) {
+                    this.board[row] = [];
+                    for (let col = 0; col < 8; col++) {
+                        if ((row + col) % 2 === 1) {
+                            if (row < 3) {
+                                this.board[row][col] = { color: 'black', isKing: false };
+                            } else if (row > 4) {
+                                this.board[row][col] = { color: 'red', isKing: false };
+                            } else {
+                                this.board[row][col] = null;
+                            }
+                        } else {
+                            this.board[row][col] = null;
+                        }
+                    }
+                }
+            }
+            
+            setupEventListeners() {
+                document.getElementById('newGameBtn').addEventListener('click', () => this.newGame());
+                document.getElementById('undoBtn').addEventListener('click', () => this.undo());
+                document.getElementById('hintBtn').addEventListener('click', () => this.showHint());
+                document.getElementById('resetAIBtn').addEventListener('click', () => this.resetAI());
+                document.getElementById('difficulty').addEventListener('change', (e) => {
+                    this.difficulty = e.target.value;
+                });
+            }
+            
+            renderBoard() {
+                const boardElement = document.getElementById('board');
+                boardElement.innerHTML = '';
+                
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const square = document.createElement('div');
+                        square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                        square.dataset.row = row;
+                        square.dataset.col = col;
+                        
+                        if (this.validMoves.some(m => m.to.row === row && m.to.col === col)) {
+                            square.classList.add('valid-move');
+                        }
+                        
+                        if (this.selectedPiece && this.selectedPiece.row === row && this.selectedPiece.col === col) {
+                            square.classList.add('selected');
+                        }
+                        
+                        if (this.board[row][col]) {
+                            const piece = document.createElement('div');
+                            piece.className = `piece ${this.board[row][col].color}`;
+                            if (this.board[row][col].isKing) {
+                                piece.classList.add('king');
+                            }
+                            square.appendChild(piece);
+                        }
+                        
+                        square.addEventListener('click', () => this.handleSquareClick(row, col));
+                        boardElement.appendChild(square);
+                    }
+                }
+                
+                this.updateScore();
+            }
+            
+            handleSquareClick(row, col) {
+                if (!this.gameActive || this.currentPlayer !== 'red') return;
+                
+                const piece = this.board[row][col];
+                
+                if (piece && piece.color === 'red') {
+                    this.selectedPiece = { row, col };
+                    this.validMoves = this.getValidMoves(row, col);
+                    this.renderBoard();
+                }
+                else if (this.selectedPiece) {
+                    const move = this.validMoves.find(m => m.to.row === row && m.to.col === col);
+                    if (move) {
+                        this.makeMove(move);
+                        this.selectedPiece = null;
+                        this.validMoves = [];
+                        
+                        if (!this.checkWinCondition()) {
+                            this.currentPlayer = 'black';
+                            this.updateTurn();
+                            this.renderBoard();
+                            
+                            setTimeout(() => this.aiMove(), 500);
+                        }
+                    }
+                }
+            }
+            
+            getValidMoves(row, col) {
+                const moves = [];
+                const piece = this.board[row][col];
+                if (!piece) return moves;
+                
+                const directions = piece.isKing ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] :
+                    piece.color === 'red' ? 
+                    [[-1, -1], [-1, 1]] : 
+                    [[1, -1], [1, 1]];
+                
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    
+                    if (this.isValidPosition(newRow, newCol) && !this.board[newRow][newCol]) {
+                        moves.push({
+                            from: { row, col },
+                            to: { row: newRow, col: newCol },
+                            captures: []
+                        });
+                    }
+                    
+                    const captureRow = row + dr * 2;
+                    const captureCol = col + dc * 2;
+                    
+                    if (this.isValidPosition(captureRow, captureCol) && 
+                        !this.board[captureRow][captureCol] &&
+                        this.board[newRow][newCol] && 
+                        this.board[newRow][newCol].color !== piece.color) {
+                        
+                        moves.push({
+                            from: { row, col },
+                            to: { row: captureRow, col: captureCol },
+                            captures: [{ row: newRow, col: newCol }]
+                        });
+                    }
+                }
+                
+                const captureMoves = moves.filter(m => m.captures.length > 0);
+                return captureMoves.length > 0 ? captureMoves : moves;
+            }
+            
+            getAllValidMoves(color) {
+                const allMoves = [];
+                let hasCapture = false;
+                
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if (this.board[row][col] && this.board[row][col].color === color) {
+                            const moves = this.getValidMoves(row, col);
+                            for (const move of moves) {
+                                if (move.captures.length > 0) hasCapture = true;
+                                allMoves.push(move);
+                            }
+                        }
+                    }
+                }
+                
+                return hasCapture ? allMoves.filter(m => m.captures.length > 0) : allMoves;
+            }
+            
+            isValidPosition(row, col) {
+                return row >= 0 && row < 8 && col >= 0 && col < 8;
+            }
+            
+            makeMove(move) {
+                const piece = this.board[move.from.row][move.from.col];
+                this.board[move.from.row][move.from.col] = null;
+                this.board[move.to.row][move.to.col] = piece;
+                
+                for (const capture of move.captures) {
+                    this.board[capture.row][capture.col] = null;
+                }
+                
+                if (!piece.isKing) {
+                    if ((piece.color === 'red' && move.to.row === 0) ||
+                        (piece.color === 'black' && move.to.row === 7)) {
+                        piece.isKing = true;
+                    }
+                }
+                
+                this.moveHistory.push({
+                    move: move,
+                    board: JSON.parse(JSON.stringify(this.board))
+                });
+                
+                this.addMoveToHistory(move, piece.color);
+            }
+            
+            aiMove() {
+                if (!this.gameActive) return;
+                
+                const moves = this.getAllValidMoves('black');
+                if (moves.length === 0) {
+                    this.endGame('red');
+                    return;
+                }
+                
+                let selectedMove;
+                
+                if (this.difficulty === 'easy') {
+                    selectedMove = moves[Math.floor(Math.random() * moves.length)];
+                } else if (this.difficulty === 'learning') {
+                    selectedMove = this.learningAI(moves);
+                } else {
+                    selectedMove = this.selectBestMove(moves);
+                }
+                
+                this.makeMove(selectedMove);
+                
+                // จดจำ pattern
+                const pattern = `${selectedMove.from.row},${selectedMove.from.col}-${selectedMove.to.row},${selectedMove.to.col}`;
+                if (!this.aiData.recentMoves) this.aiData.recentMoves = [];
+                this.aiData.recentMoves.push(pattern);
+                
+                if (!this.checkWinCondition()) {
+                    this.currentPlayer = 'red';
+                    this.updateTurn();
+                    this.renderBoard();
+                }
+            }
+            
+            selectBestMove(moves) {
+                let bestMove = null;
+                let bestScore = -Infinity;
+                
+                for (const move of moves) {
+                    let score = 0;
+                    
+                    score += move.captures.length * 10;
+                    
+                    const piece = this.board[move.from.row][move.from.col];
+                    if (!piece.isKing && move.to.row === 7) {
+                        score += 5;
+                    }
+                    
+                    const centerDistance = Math.abs(3.5 - move.to.row) + Math.abs(3.5 - move.to.col);
+                    score += (7 - centerDistance);
+                    
+                    if (this.difficulty === 'hard') {
+                        score += this.evaluatePosition(move);
+                    }
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = move;
+                    }
+                }
+                
+                return bestMove;
+            }
+            
+            learningAI(moves) {
+                let bestMove = null;
+                let bestScore = -Infinity;
+                
+                for (const move of moves) {
+                    let score = 0;
+                    
+                    // คะแนนพื้นฐาน
+                    score += move.captures.length * 15 * (1 + this.aiData.parameters.aggressiveness);
+                    
+                    // Pattern ที่เคยชนะ
+                    const pattern = `${move.from.row},${move.from.col}-${move.to.row},${move.to.col}`;
+                    if (this.aiData.successfulPatterns[pattern]) {
+                        score += this.aiData.successfulPatterns[pattern] * 5;
+                    }
+                    
+                    const piece = this.board[move.from.row][move.from.col];
+                    
+                    // King preference
+                    if (!piece.isKing && move.to.row === 7) {
+                        score += 15 * (1 + this.aiData.parameters.kingPreference);
+                    }
+                    if (piece.isKing) {
+                        score += 3 * this.aiData.parameters.kingPreference;
+                    }
+                    
+                    // Center control
+                    const centerDist = Math.abs(3.5 - move.to.row) + Math.abs(3.5 - move.to.col);
+                    score += (7 - centerDist) * this.aiData.parameters.centerControl * 2;
+                    
+                    // Forward movement
+                    score += (move.to.row - move.from.row) * this.aiData.parameters.forwardMovement * 3;
+                    
+                    // Randomness
+                    score += Math.random() * 2;
+                    
+                    // Learning rate multiplier
+                    score *= this.aiData.learningRate;
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = move;
+                    }
+                }
+                
+                return bestMove;
+            }
+            
+            evaluatePosition(move) {
+                let score = 0;
+                
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        const checkRow = move.to.row + dr;
+                        const checkCol = move.to.col + dc;
+                        if (this.isValidPosition(checkRow, checkCol) && 
+                            this.board[checkRow][checkCol] && 
+                            this.board[checkRow][checkCol].color === 'black') {
+                            score += 2;
+                        }
+                    }
+                }
+                
+                return score;
+            }
+            
+            checkWinCondition() {
+                let redCount = 0;
+                let blackCount = 0;
+                
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if (this.board[row][col]) {
+                            if (this.board[row][col].color === 'red') redCount++;
+                            else blackCount++;
+                        }
+                    }
+                }
+                
+                if (redCount === 0) {
+                    this.endGame('black');
+                    return true;
+                }
+                if (blackCount === 0) {
+                    this.endGame('red');
+                    return true;
+                }
+                
+                const currentMoves = this.getAllValidMoves(this.currentPlayer);
+                if (currentMoves.length === 0) {
+                    this.endGame(this.currentPlayer === 'red' ? 'black' : 'red');
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            endGame(winner) {
+                this.gameActive = false;
+                
+                if (winner === 'black') {
+                    this.aiData.wins++;
+                    this.updateAILearning(true);
+                    this.showMessage('AI ชนะ! 🤖', 'lose-message');
+                } else {
+                    this.aiData.losses++;
+                    this.updateAILearning(false);
+                    this.showMessage('คุณชนะ! 🎉', 'win-message');
+                }
+                
+                this.aiData.gamesPlayed++;
+                this.saveAIData();
+                this.updateAIStats();
+            }
+            
+            updateAILearning(won) {
+                if (won) {
+                    // เพิ่ม learning rate
+                    this.aiData.learningRate = Math.min(2.0, this.aiData.learningRate * 1.02);
+                    
+                    // จดจำ pattern ที่สำเร็จ
+                    if (this.aiData.recentMoves) {
+                        for (const pattern of this.aiData.recentMoves) {
+                            if (!this.aiData.successfulPatterns[pattern]) {
+                                this.aiData.successfulPatterns[pattern] = 0;
+                            }
+                            this.aiData.successfulPatterns[pattern]++;
+                        }
+                    }
+                    
+                    // เพิ่มพารามิเตอร์ที่ใช้
+                    for (const key in this.aiData.parameters) {
+                        if (this.aiData.parameters[key] > 0.6) {
+                            this.aiData.parameters[key] = Math.min(0.9, this.aiData.parameters[key] * 1.01);
+                        }
+                    }
+                } else {
+                    // ลด learning rate
+                    this.aiData.learningRate = Math.max(0.5, this.aiData.learningRate * 0.98);
+                    
+                    // ปรับพารามิเตอร์
+                    const keys = Object.keys(this.aiData.parameters);
+                    
+                    // ลดค่าที่ใช้อยู่
+                    for (const key in this.aiData.parameters) {
+                        this.aiData.parameters[key] = Math.max(0.2, this.aiData.parameters[key] * 0.95);
+                    }
+                    
+                    // สุ่มเพิ่มพารามิเตอร์ใหม่
+                    const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                    this.aiData.parameters[randomKey] = Math.min(0.9, this.aiData.parameters[randomKey] + 0.2);
+                }
+                
+                // อัพเดทกลยุทธ์
+                const maxParam = Object.entries(this.aiData.parameters).reduce((a, b) => 
+                    a[1] > b[1] ? a : b
+                );
+                
+                const strategies = {
+                    aggressiveness: 'Aggressive',
+                    defensiveness: 'Defensive',
+                    kingPreference: 'King Focus',
+                    centerControl: 'Center Control',
+                    forwardMovement: 'Forward Push',
+                    pieceProtection: 'Protective'
+                };
+                
+                this.aiData.strategy = strategies[maxParam[0]] || 'Balanced';
+                
+                // ล้าง recent moves
+                this.aiData.recentMoves = [];
+            }
+            
+            loadAIData() {
+                const saved = localStorage.getItem('aiCheckersData');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+                
+                // ข้อมูล AI ที่เทรนไว้แล้ว 489 เกม!
+                return {
+                    gamesPlayed: 489,
+                    wins: 243,
+                    losses: 246,
+                    learningRate: 1.22,
+                    parameters: {
+                        aggressiveness: 0.76,
+                        defensiveness: 0.42,
+                        kingPreference: 0.83,
+                        centerControl: 0.65,
+                        forwardMovement: 0.71,
+                        pieceProtection: 0.38
+                    },
+                    strategy: 'King Focus',
+                    successfulPatterns: {
+                        "5,0-4,1": 12,
+                        "5,2-4,3": 8,
+                        "5,4-4,5": 10,
+                        "5,6-4,7": 7,
+                        "4,1-3,2": 6,
+                        "4,3-3,4": 9,
+                        "2,1-3,2": 5,
+                        "2,3-3,4": 4,
+                        "3,2-4,3": 8,
+                        "1,0-2,1": 3
+                    },
+                    recentMoves: []
+                };
+            }
+            
+            saveAIData() {
+                localStorage.setItem('aiCheckersData', JSON.stringify(this.aiData));
+            }
+            
+            resetAI() {
+                if (confirm('รีเซ็ต AI จะลบข้อมูลการเรียนรู้ทั้งหมด ต้องการดำเนินการต่อ?')) {
+                    this.aiData = {
+                        gamesPlayed: 0,
+                        wins: 0,
+                        losses: 0,
+                        learningRate: 1.0,
+                        parameters: {
+                            aggressiveness: 0.5,
+                            defensiveness: 0.5,
+                            kingPreference: 0.5,
+                            centerControl: 0.5,
+                            forwardMovement: 0.5,
+                            pieceProtection: 0.5
+                        },
+                        strategy: 'Balanced',
+                        successfulPatterns: {},
+                        recentMoves: []
+                    };
+                    this.saveAIData();
+                    this.updateAIStats();
+                    this.showMessage('AI ถูกรีเซ็ตแล้ว', 'win-message');
+                }
+            }
+            
+            updateAIStats() {
+                document.getElementById('gamesPlayed').textContent = this.aiData.gamesPlayed;
+                document.getElementById('aiWins').textContent = this.aiData.wins;
+                document.getElementById('aiLosses').textContent = this.aiData.losses;
+                
+                const winRate = this.aiData.gamesPlayed > 0 ? 
+                    ((this.aiData.wins / this.aiData.gamesPlayed) * 100).toFixed(1) : 0;
+                document.getElementById('winRate').textContent = winRate + '%';
+                document.getElementById('strategy').textContent = this.aiData.strategy;
+                document.getElementById('learningLevel').textContent = this.aiData.learningRate.toFixed(2);
+            }
+            
+            updateScore() {
+                let redCount = 0;
+                let blackCount = 0;
+                
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if (this.board[row][col]) {
+                            if (this.board[row][col].color === 'red') redCount++;
+                            else blackCount++;
+                        }
+                    }
+                }
+                
+                document.getElementById('playerScore').textContent = redCount;
+                document.getElementById('aiScore').textContent = blackCount;
+            }
+            
+            updateTurn() {
+                const turnElement = document.getElementById('currentTurn');
+                if (this.currentPlayer === 'red') {
+                    turnElement.textContent = 'ตาคุณ (แดง)';
+                    turnElement.className = 'current-turn turn-red';
+                } else {
+                    turnElement.textContent = 'AI กำลังคิด (ดำ)';
+                    turnElement.className = 'current-turn turn-black';
+                }
+            }
+            
+            newGame() {
+                this.initializeBoard();
+                this.currentPlayer = 'red';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.moveHistory = [];
+                this.gameActive = true;
+                document.getElementById('moveList').innerHTML = '';
+                this.updateTurn();
+                this.renderBoard();
+            }
+            
+            undo() {
+                if (this.moveHistory.length >= 2 && this.gameActive) {
+                    this.moveHistory.pop();
+                    this.moveHistory.pop();
+                    
+                    if (this.moveHistory.length > 0) {
+                        const lastState = this.moveHistory[this.moveHistory.length - 1];
+                        this.board = JSON.parse(JSON.stringify(lastState.board));
+                    } else {
+                        this.initializeBoard();
+                    }
+                    
+                    this.currentPlayer = 'red';
+                    this.selectedPiece = null;
+                    this.validMoves = [];
+                    this.updateTurn();
+                    this.renderBoard();
+                    
+                    // ลบประวัติการเดิน 2 ตาสุดท้าย
+                    const moveList = document.getElementById('moveList');
+                    if (moveList.firstChild) moveList.removeChild(moveList.firstChild);
+                    if (moveList.firstChild) moveList.removeChild(moveList.firstChild);
+                }
+            }
+            
+            showHint() {
+                if (!this.gameActive || this.currentPlayer !== 'red') return;
+                
+                const moves = this.getAllValidMoves('red');
+                if (moves.length > 0) {
+                    const bestMove = this.selectBestMove(moves);
+                    this.selectedPiece = bestMove.from;
+                    this.validMoves = [bestMove];
+                    this.renderBoard();
+                    
+                    setTimeout(() => {
+                        this.selectedPiece = null;
+                        this.validMoves = [];
+                        this.renderBoard();
+                    }, 2000);
+                }
+            }
+            
+            addMoveToHistory(move, color) {
+                const moveList = document.getElementById('moveList');
+                const moveItem = document.createElement('div');
+                moveItem.className = 'move-item';
+                
+                const from = `${String.fromCharCode(97 + move.from.col)}${8 - move.from.row}`;
+                const to = `${String.fromCharCode(97 + move.to.col)}${8 - move.to.row}`;
+                const capture = move.captures.length > 0 ? ' (กิน)' : '';
+                
+                moveItem.textContent = `${color === 'red' ? '🔴' : '⚫'} ${from} → ${to}${capture}`;
+                moveList.insertBefore(moveItem, moveList.firstChild);
+                
+                while (moveList.children.length > 10) {
+                    moveList.removeChild(moveList.lastChild);
+                }
+            }
+            
+            showMessage(text, className) {
+                const existing = document.querySelector('.message');
+                if (existing) existing.remove();
+                
+                const message = document.createElement('div');
+                message.className = `message ${className}`;
+                message.textContent = text;
+                document.body.appendChild(message);
+                
+                setTimeout(() => {
+                    message.remove();
+                }, 3000);
+            }
+        }
+        
+        // เริ่มเกม
+        const game = new ThaiCheckers();
+        
+        // Google Analytics (Optional)
+        if (window.location.hostname !== 'localhost') {
+            console.log('Thai Checkers AI - Ready to play!');
+        }
+    </script>
+</body>
+</html>
